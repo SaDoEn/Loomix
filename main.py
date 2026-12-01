@@ -40,13 +40,11 @@ async def render_dashboard(request: Request):
 
 @app.get("/public_profile", response_class=HTMLResponse)
 async def get_public_profile_page(request: Request):
-    with open("templates/public_profile.html", "r", encoding="utf-8") as f:
-        return f.read()
+    return templates.TemplateResponse(request=request, name="public_profile.html")
 
 @app.get("/search", response_class=HTMLResponse)
 async def get_search_page(request: Request):
-    with open("templates/search.html", "r", encoding="utf-8") as f:
-        return f.read()
+    return templates.TemplateResponse(request=request, name="search.html")
 
 if __name__ == "__main__":
     import uvicorn

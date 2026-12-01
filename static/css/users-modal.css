@@ -1,0 +1,8 @@
+.users-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 1000; }
+.users-modal-box { background: #2a2a2a; padding: 20px; border-radius: 8px; width: 300px; color: #fff; }
+.users-modal-box h3 { margin-top: 0; color: #00adb5; }
+#users-list { list-style: none; padding: 0; max-height: 250px; overflow-y: auto; }
+.users-item { cursor: pointer; padding: 8px 0; border-bottom: 1px solid #3a3a3a; }
+.users-empty { color: #a0aec0; padding: 10px 0; }
+.users-tag { color: #a0aec0; }
+.users-modal-close { background: #ff4d4d; color: #fff; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-top: 10px; width: 100%; }
