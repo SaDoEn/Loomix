@@ -1,39 +1,23 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, delete, func
+from sqlalchemy import select
 
 from app.models.user import User
 from app.models.media import Media
-from app.models.interactions import Like, Comment, CloseFriend
-from app.api.deps import get_current_user, get_db
+from app.models.interactions import Comment, CloseFriend
+from app.api.deps import get_current_user, get_db, get_like_service
+from app.schemas.like import LikeState
+from app.services.like_service import LikeService
 
 router = APIRouter()
 
-@router.post("/media/{media_id}/like")
+@router.post("/media/{media_id}/like", response_model=LikeState)
 async def toggle_like(
     media_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    service: LikeService = Depends(get_like_service),
+    current_user: User = Depends(get_current_user),
 ):
-    stmt = select(Like).where(Like.user_id == current_user.id, Like.media_id == media_id)
-    result = await db.execute(stmt)
-    existing_like = result.scalar_one_or_none()
-
-    if existing_like:
-        await db.delete(existing_like)
-        await db.commit()
-        is_liked = False
-    else:
-        new_like = Like(user_id=current_user.id, media_id=media_id)
-        db.add(new_like)
-        await db.commit()
-        is_liked = True
-
-    count_stmt = select(func.count()).select_from(Like).where(Like.media_id == media_id)
-    count_res = await db.execute(count_stmt)
-    total_likes = count_res.scalar() or 0
-
-    return {"is_liked": is_liked, "likes_count": total_likes}
+    return await service.toggle(current_user.id, media_id)
 
 @router.get("/media/{media_id}/comments")
 async def get_comments(

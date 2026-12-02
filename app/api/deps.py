@@ -9,6 +9,9 @@ from app.db.session import SessionLocal
 from app.models.user import User
 from app.core.security import SECRET_KEY, ALGORITHM
 
+from app.repositories.like_repository import LikeRepository
+from app.services.like_service import LikeService
+
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/login")
 
 async def get_db():
@@ -39,3 +42,6 @@ async def get_current_user(
         raise credentials_exception
 
     return user
+
+def get_like_service(db: AsyncSession = Depends(get_db)) -> LikeService:
+    return LikeService(LikeRepository(db))

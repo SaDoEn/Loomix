@@ -10,30 +10,24 @@
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: Arial, sans-serif; background-color: #121212; color: #fff; min-height: 100vh; }
-
         .container { max-width: 935px; margin: 30px auto; padding: 0 20px; }
-
         .profile-card {
             background-color: #1e1e1e; border-radius: 12px; padding: 30px;
             text-align: center; margin-bottom: 30px; border: 1px solid #2a2a2a;
         }
-
         .avatar-container {
             width: 120px; height: 120px; margin: 0 auto 15px; border-radius: 50%;
             overflow: hidden; border: 3px solid #00bcd4; cursor: pointer;
         }
         .avatar-container img { width: 100%; height: 100%; object-fit: cover; }
-
         .username { font-size: 24px; font-weight: bold; margin-bottom: 12px; }
         .stats { display: flex; justify-content: center; gap: 20px; font-size: 15px; color: #aaa; margin-bottom: 20px; }
         .stats span { color: #fff; font-weight: bold; }
-
         .btn-follow {
             background-color: #00bcd4; color: #fff; border: none; padding: 10px 25px;
             font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer;
         }
         .btn-follow.following { background-color: #333; color: #aaa; }
-
         .posts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
         .post-card {
             aspect-ratio: 1 / 1; background-color: #2a2a2a; border-radius: 8px;

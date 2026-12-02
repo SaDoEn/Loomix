@@ -2,7 +2,6 @@ from datetime import datetime
 from sqlalchemy import Column, Integer, Text, ForeignKey, DateTime, UniqueConstraint
 from sqlalchemy.orm import relationship
 from app.models.base import Base
-from app.api.deps import get_current_user, get_db
 
 class Like(Base):
     __tablename__ = "likes"
