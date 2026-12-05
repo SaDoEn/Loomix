@@ -1,30 +1,25 @@
-from fastapi import APIRouter, HTTPException, Depends, status, Query
-from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.future import select
-from sqlalchemy import delete, or_
 from typing import List
 
+from fastapi import APIRouter, HTTPException, Depends, status, Query
+from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import delete, or_
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+
 from app.api.deps import get_current_user
-from app.db.session import SessionLocal
-from app.models.user import User
+from app.api.deps import get_db
+from app.core.security import get_password_hash as hash_password, verify_password, create_access_token
+from app.models.interactions import CloseFriend
 from app.models.media import Media
 from app.models.subscriptions import Subscription
-from app.models.interactions import CloseFriend  # Переконайся, що модель CloseFriend імпортована
+from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse, UserPublicProfile
 from app.services.subscription import SubscriptionService
-from app.core.security import get_password_hash as hash_password, verify_password, create_access_token
 
 router = APIRouter(tags=["users"])
 
 
-async def get_db():
-    async with SessionLocal() as session:
-        yield session
-
-
 async def get_user_avatar_url(db: AsyncSession, user_id: int) -> str | None:
-    """Допоміжна функція для пошуку актуальної аватарки користувача"""
     stmt = select(Media.file_url).where(
         Media.owner_id == user_id,
         Media.is_avatar == True
@@ -81,7 +76,6 @@ async def read_users_me(
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db)
 ):
-    """Отримати профіль поточного авторизованого користувача зі статистикою"""
     stats = await SubscriptionService.get_user_stats(db, current_user.id)
     avatar_url = await get_user_avatar_url(db, current_user.id)
 
@@ -103,7 +97,6 @@ async def search_users(
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
-    """Пошук користувачів за username або tag"""
     term = q.lstrip('@').strip()
     if not term:
         return []
@@ -149,7 +142,6 @@ async def get_user_profile(
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
-    """Отримати публічний профіль користувача зі статистикою та статусом підписки"""
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalars().first()
 
@@ -183,7 +175,6 @@ async def follow_user(
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
-    """Підписатися на користувача"""
     if user_id == current_user.id:
         raise HTTPException(status_code=400, detail="Cannot follow yourself")
 
@@ -207,7 +198,6 @@ async def unfollow_user(
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
-    """Відписатися від користувача"""
     stmt = delete(Subscription).where(
         Subscription.user_id == current_user.id,
         Subscription.target_user_id == user_id
@@ -223,7 +213,6 @@ async def toggle_close_friend(
         db: AsyncSession = Depends(get_db),
         current_user: User = Depends(get_current_user)
 ):
-    """Додати/Видалити користувача з Близьких друзів"""
     stmt = select(CloseFriend).where(
         CloseFriend.user_id == current_user.id,
         CloseFriend.friend_id == user_id

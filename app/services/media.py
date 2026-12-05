@@ -1,24 +1,23 @@
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import UploadFile
-from app.storage.s3 import storage
+
 from app.models.media import Media
-from sqlalchemy import update, func
-from app.models.interactions import Like
+from app.services.upload_validation import ValidatedUpload
+from app.storage.s3 import storage
+
 
 class MediaService:
     @staticmethod
     async def create_user_media(
             db: AsyncSession,
-            file: UploadFile,
+            upload: ValidatedUpload,
             user_id: int,
             is_avatar: bool = False,
             title: str = None,
             description: str = None
     ) -> Media:
         folder = "avatars" if is_avatar else "posts"
-        file_type = "video" if file.content_type and file.content_type.startswith("video/") else "image"
-
-        file_url = await storage.upload_file(file, folder=folder)
+        file_url = await storage.upload_file(upload, folder=folder)
 
         if is_avatar:
             await db.execute(
@@ -29,7 +28,7 @@ class MediaService:
             title=title if title else ("Avatar" if is_avatar else "Untitled"),
             description=description if description else ("User Profile Avatar" if is_avatar else ""),
             file_url=file_url,
-            file_type=file_type,
+            file_type=upload.kind,
             is_avatar=is_avatar,
             owner_id=user_id,
         )

@@ -1,7 +1,10 @@
 from datetime import datetime
+
 from sqlalchemy import Column, Integer, Text, ForeignKey, DateTime, UniqueConstraint
 from sqlalchemy.orm import relationship
+
 from app.models.base import Base
+
 
 class Like(Base):
     __tablename__ = "likes"
@@ -15,6 +18,7 @@ class Like(Base):
         UniqueConstraint('user_id', 'media_id', name='_user_media_like_uc'),
     )
 
+
 class Comment(Base):
     __tablename__ = "comments"
 
@@ -25,6 +29,7 @@ class Comment(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User")
+
 
 class CloseFriend(Base):
     __tablename__ = "close_friends"

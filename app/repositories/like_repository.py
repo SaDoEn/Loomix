@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.interactions import Like
 
+
 class LikeRepository:
     def __init__(self, db: AsyncSession):
         self.db = db

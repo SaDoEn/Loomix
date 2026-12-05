@@ -1,22 +1,24 @@
 from typing import Optional
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from app.core.security import SECRET_KEY, ALGORITHM
 from app.db.session import SessionLocal
 from app.models.user import User
-from app.core.security import SECRET_KEY, ALGORITHM
-
 from app.repositories.like_repository import LikeRepository
 from app.services.like_service import LikeService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/login")
 
+
 async def get_db():
     async with SessionLocal() as session:
         yield session
+
 
 async def get_current_user(
         token: str = Depends(oauth2_scheme),
@@ -42,6 +44,7 @@ async def get_current_user(
         raise credentials_exception
 
     return user
+
 
 def get_like_service(db: AsyncSession = Depends(get_db)) -> LikeService:
     return LikeService(LikeRepository(db))

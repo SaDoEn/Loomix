@@ -1,6 +1,8 @@
 from sqlalchemy import Integer, Boolean, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
+
 from app.models.base import Base
+
 
 class Subscription(Base):
     __tablename__ = "subscriptions"

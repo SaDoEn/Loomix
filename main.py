@@ -1,12 +1,13 @@
 from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse
-from app.storage.s3 import S3Storage, storage
+
 from app.api.v1.routes import users
+from app.api.v1.routes.interactions import router as interactions_router
 from app.api.v1.routes.media import router as media_router
 from app.api.v1.routes.subscriptions import router as subscriptions_router
-from app.api.v1.routes.interactions import router as interactions_router
+from app.storage.s3 import storage
 
 app = FastAPI(title="Photo API")
 

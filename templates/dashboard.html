@@ -137,15 +137,6 @@
             }
         }
 
-        async function deleteComment(commentId) {
-            const token = localStorage.getItem('token');
-            const post = userPosts[currentIndex];
-            const res = await fetch(`/api/v1/media/${post.id}/comments/${commentId}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            if (res.ok) loadComments(post.id);
-        }
 
         async function checkAuth() {
             const token = localStorage.getItem('token');

@@ -1,6 +1,7 @@
 from app.repositories.like_repository import LikeRepository
 from app.schemas.like import LikeState
 
+
 class LikeService:
     def __init__(self, likes: LikeRepository):
         self.likes = likes

@@ -1,41 +1,21 @@
 from logging.config import fileConfig
 
-from app.core.config import settings
-from app.models.base import Base
-from app.models.user import User
-from app.models.media import Media
-from app.models.interactions import Like, Comment, CloseFriend
-from app.models.subscriptions import Subscription
-
+from alembic import context
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
-
-from alembic import context
+from app.core.config import settings
+from app.models.base import Base
 
 config = context.config
 
 db_url = settings.DATABASE_URL.replace("asyncpg", "psycopg2")
 config.set_main_option("sqlalchemy.url", db_url)
 
-# this is the Alembic Config object, which provides
-# access to the values within the .ini file in use.
-
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
-
-# other values from the config, defined by the needs of env.py,
-# can be acquired:
-# my_important_option = config.get_main_option("my_important_option")
-# ... etc.
 
 
 def run_migrations_offline() -> None:

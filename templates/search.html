@@ -37,9 +37,6 @@
     <script src="/static/js/common.js"></script>
     <script src="/static/js/navbar.js"></script>
     <script>
-        function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
         const urlParams = new URLSearchParams(window.location.search);
         let query = urlParams.get('q') || '';
 

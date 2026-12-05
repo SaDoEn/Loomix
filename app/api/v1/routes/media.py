@@ -1,18 +1,20 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional, List
-from sqlalchemy import select, delete, or_, update, func
-from app.models.interactions import Like
 
-from app.models.media import Media
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
+from sqlalchemy import select, or_, func
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.api.deps import get_current_user, get_db
-from app.db.session import SessionLocal
-from app.schemas.media import MediaResponse
-from app.storage.s3 import storage
-from app.services.media import MediaService
+from app.models.interactions import Like
+from app.models.media import Media
 from app.models.user import User
+from app.schemas.media import MediaResponse
+from app.services.media import MediaService
+from app.services.upload_validation import read_validated_upload
+from app.storage.s3 import storage
 
 router = APIRouter(prefix="/media", tags=["media"])
+
 
 @router.post("/upload-avatar", response_model=MediaResponse, status_code=status.HTTP_201_CREATED)
 async def upload_avatar(
@@ -20,24 +22,11 @@ async def upload_avatar(
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
 ):
-    """Завантаження або оновлення аватарки."""
-    if not file.content_type.startswith("image/"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Аватаркою може бути тільки зображення"
-        )
-
-    # Знімаємо прапорець is_avatar зі старих аватарок користувача
-    await db.execute(
-        update(Media)
-        .where(Media.owner_id == current_user.id, Media.is_avatar == True)
-        .values(is_avatar=False)
+    upload = await read_validated_upload(file, {"image"})
+    return await MediaService.create_user_media(
+        db=db, upload=upload, user_id=current_user.id, is_avatar=True
     )
 
-    media = await MediaService.create_user_media(
-        db=db, file=file, user_id=current_user.id, is_avatar=True
-    )
-    return media
 
 @router.post("/upload-post", response_model=MediaResponse, status_code=status.HTTP_201_CREATED)
 async def upload_post(
@@ -45,31 +34,27 @@ async def upload_post(
         title: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
         current_user: User = Depends(get_current_user),
-        db: AsyncSession = Depends(get_db) # <-- Змінили на get_db
+        db: AsyncSession = Depends(get_db),
 ):
-    """Створення нового поста (картинка або відео) з описом."""
-    if not (file.content_type.startswith("image/") or file.content_type.startswith("video/")):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Дозволені лише зображення або відео"
-        )
-
-    media = await MediaService.create_user_media(
-        db=db, file=file, user_id=current_user.id, is_avatar=False, title=title, description=description
+    upload = await read_validated_upload(file, {"image", "video"})
+    return await MediaService.create_user_media(
+        db=db, upload=upload, user_id=current_user.id,
+        is_avatar=False, title=title, description=description,
     )
-    return media
+
 
 @router.get("/my-posts", response_model=List[MediaResponse])
 async def get_my_posts(
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db)
 ):
-    """Отримання всіх постів поточного користувача."""
     result = await db.execute(
-        select(Media).where(Media.owner_id == current_user.id, Media.is_avatar == False).order_by(Media.created_at.desc())
+        select(Media).where(Media.owner_id == current_user.id, Media.is_avatar == False).order_by(
+            Media.created_at.desc())
     )
     posts = result.scalars().all()
     return await attach_likes(db, posts, current_user)
+
 
 @router.delete("/delete-post/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_post(
@@ -77,7 +62,6 @@ async def delete_post(
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db)
 ):
-    """Видалення поста користувача."""
     result = await db.execute(select(Media).where(Media.id == post_id))
     post = result.scalars().first()
 
@@ -87,25 +71,25 @@ async def delete_post(
     if post.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="У вас немає прав на видалення цього поста")
 
-    await storage.delete_file(post.file_url)
-
     await db.delete(post)
     await db.commit()
+    await storage.delete_file(post.file_url)
 
     return None
+
 
 @router.get("/get-avatar", response_model=Optional[MediaResponse])
 async def get_my_avatar(
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db)
 ):
-    """Отримання поточної аватарки користувача."""
     result = await db.execute(
         select(Media)
         .where(Media.owner_id == current_user.id, Media.is_avatar == True)
-        .order_by(Media.created_at.desc())  # <-- Обов'язково додаємо сортування
+        .order_by(Media.created_at.desc())
     )
     return result.scalars().first()
+
 
 async def attach_likes(db, posts, current_user):
     ids = [p.id for p in posts]
@@ -121,6 +105,7 @@ async def attach_likes(db, posts, current_user):
         p.likes_count = likes_count.get(p.id, 0)
         p.is_liked = p.id in liked_ids
     return posts
+
 
 @router.get("/user-posts/{user_id}", response_model=List[MediaResponse])
 async def get_user_posts(

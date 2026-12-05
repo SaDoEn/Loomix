@@ -1,11 +1,12 @@
 import json
 import uuid
-from http.client import HTTPException
 
 import aioboto3
-from fastapi import UploadFile
-from enum import unique
+from fastapi import HTTPException
+
 from app.core.config import settings
+from app.services.upload_validation import ValidatedUpload
+
 
 class S3Storage:
     def __init__(self):
@@ -14,10 +15,10 @@ class S3Storage:
 
     async def init_bucket(self):
         async with self.session.client(
-            "s3",
-            endpoint_url=self.endpoint_url,
-            aws_access_key_id=settings.MINIO_ACCESS_KEY,
-            aws_secret_access_key=settings.MINIO_SECRET_KEY,
+                "s3",
+                endpoint_url=self.endpoint_url,
+                aws_access_key_id=settings.MINIO_ACCESS_KEY,
+                aws_secret_access_key=settings.MINIO_SECRET_KEY,
         ) as s3:
             try:
                 await s3.head_bucket(Bucket=settings.MINIO_BUCKET)
@@ -47,30 +48,22 @@ class S3Storage:
             except Exception as e:
                 print(f"❌ Помилка встановлення політики бакета: {e}")
 
-    async def upload_file(self, file: UploadFile, folder: str = "posts") -> str:
-        """
-        Завантажує файл у MinIO та повертає шлях до нього.
-        folder: "avatars" або "posts"
-        """
-        file_extension = file.filename.split(".")[-1]
-        unique_filename = f"{folder}/{uuid.uuid4()}.{file_extension}"
+    async def upload_file(self, upload: ValidatedUpload, folder: str = "posts") -> str:
+        key = f"{folder}/{uuid.uuid4()}.{upload.extension}"
 
         async with self.session.client(
-            "s3",
-            endpoint_url=self.endpoint_url,
-            aws_access_key_id=settings.MINIO_ACCESS_KEY,
-            aws_secret_access_key=settings.MINIO_SECRET_KEY,
+                "s3",
+                endpoint_url=self.endpoint_url,
+                aws_access_key_id=settings.MINIO_ACCESS_KEY,
+                aws_secret_access_key=settings.MINIO_SECRET_KEY,
         ) as s3:
-            file_content = await file.read()
-
             await s3.put_object(
                 Bucket=settings.MINIO_BUCKET,
-                Key=unique_filename,
-                Body=file_content,
-                ContentType=file.content_type
+                Key=key,
+                Body=upload.content,
+                ContentType=upload.content_type,
             )
-
-            return unique_filename
+        return key
 
     async def delete_file(self, file_url: str):
         """
@@ -91,5 +84,6 @@ class S3Storage:
                     status_code=500,
                     detail="Не вдалося видалити файл зі сховища"
                 )
+
 
 storage = S3Storage()
