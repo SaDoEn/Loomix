@@ -21,7 +21,7 @@ function openUserProfile(userId) {
 }
 
 async function showUsersList(kind, userId) {
-    const res = await apiFetch(`/api/v1/subscriptions/subscriptions/${userId}/${kind}`);
+    const res = await apiFetch(`/api/v1/subscriptions/${userId}/${kind}`);
     if (!res.ok) return;
     const users = await res.json();
 

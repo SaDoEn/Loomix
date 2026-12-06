@@ -6,6 +6,9 @@ from jose import jwt, JWTError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
+from app.repositories.media_repository import MediaRepository
+from app.repositories.comment_repository import CommentRepository
+from app.services.comment_service import CommentService
 from app.core.security import SECRET_KEY, ALGORITHM
 from app.db.session import SessionLocal
 from app.models.user import User
@@ -47,4 +50,8 @@ async def get_current_user(
 
 
 def get_like_service(db: AsyncSession = Depends(get_db)) -> LikeService:
-    return LikeService(LikeRepository(db))
+    return LikeService(LikeRepository(db), MediaRepository(db))
+
+
+def get_comment_service(db: AsyncSession = Depends(get_db)) -> CommentService:
+    return CommentService(CommentRepository(db), MediaRepository(db))

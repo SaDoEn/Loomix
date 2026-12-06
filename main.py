@@ -1,13 +1,14 @@
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-
+from contextlib import asynccontextmanager
 from app.api.v1.routes import users
 from app.api.v1.routes.interactions import router as interactions_router
 from app.api.v1.routes.media import router as media_router
 from app.api.v1.routes.subscriptions import router as subscriptions_router
 from app.storage.s3 import storage
+from app.core.exceptions import DomainError
 
 app = FastAPI(title="Photo API")
 
@@ -16,12 +17,15 @@ templates = Jinja2Templates(directory="templates")
 
 app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
 app.include_router(media_router, prefix="/api/v1")
-app.include_router(subscriptions_router, prefix="/api/v1/subscriptions", tags=["Subscriptions"])
+app.include_router(subscriptions_router, prefix="/api/v1", tags=["Subscriptions"])
 app.include_router(interactions_router, prefix="/api/v1", tags=["Interactions"])
 
-@app.on_event("startup")
-async def startup_event():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     await storage.init_bucket()
+    yield
+
+app = FastAPI(title="Photo API", lifespan=lifespan)
 
 @app.get("/", response_class=HTMLResponse)
 async def render_index(request: Request):
@@ -46,6 +50,10 @@ async def get_public_profile_page(request: Request):
 @app.get("/search", response_class=HTMLResponse)
 async def get_search_page(request: Request):
     return templates.TemplateResponse(request=request, name="search.html")
+
+@app.exception_handler(DomainError)
+async def handle_domain_error(request: Request, error: DomainError):
+    return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
 
 if __name__ == "__main__":
     import uvicorn

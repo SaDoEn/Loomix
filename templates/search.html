@@ -56,43 +56,43 @@
         }
 
         async function fetchUsers(searchQuery) {
-            const token = localStorage.getItem('token');
             const listDiv = document.getElementById('fullUsersList');
             listDiv.innerHTML = '<p style="color: #a0aec0;">Завантаження...</p>';
 
             try {
-                const res = await fetch(`/api/v1/users/search?q=${encodeURIComponent(searchQuery)}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                if (res.ok) {
-                    const users = await res.json();
-                    listDiv.innerHTML = '';
-
-                    document.getElementById('resultsTitle').innerText = `Знайдено користувачів: ${users.length}`;
-
-                    if (users.length === 0) {
-                        listDiv.innerHTML = '<p style="color: #a0aec0;">Користувачів за таким запитом не знайдено.</p>';
-                        return;
-                    }
-
-                    users.forEach(u => {
-                        listDiv.innerHTML += `
-                            <div class="user-card">
-                                <div style="display: flex; align-items: center; gap: 15px;">
-                                    <span style="font-size: 28px;">👤</span>
-                                    <div>
-                                        <div style="font-size: 18px; font-weight: bold; color: #fff;">${esc(u.username)}</div>
-                                        <div style="font-size: 13px; color: #a0aec0; margin-top: 3px;">Підписників: ${u.followers_count || 0}</div>
-                                    </div>
-                                </div>
-                                <a href="/public_profile?id=${u.id}" class="open-btn">Профіль ➔</a>
-                            </div>
-                        `;
-                    });
+                const res = await apiFetch(`/api/v1/users/search?q=${encodeURIComponent(searchQuery)}`);
+                if (!res.ok) {
+                    listDiv.innerHTML = '<p style="color: #a0aec0;">Не вдалося завантажити користувачів.</p>';
+                    return;
                 }
+
+                const users = await res.json();
+                listDiv.innerHTML = '';
+
+                document.getElementById('resultsTitle').innerText = `Знайдено користувачів: ${users.length}`;
+
+                if (users.length === 0) {
+                    listDiv.innerHTML = '<p style="color: #a0aec0;">Користувачів за таким запитом не знайдено.</p>';
+                    return;
+                }
+
+                users.forEach(u => {
+                    listDiv.innerHTML += `
+                        <div class="user-card">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <span style="font-size: 28px;">👤</span>
+                                <div>
+                                    <div style="font-size: 18px; font-weight: bold; color: #fff;">${esc(u.username)}</div>
+                                    <div style="font-size: 13px; color: #a0aec0; margin-top: 3px;">Підписників: ${u.followers_count || 0}</div>
+                                </div>
+                            </div>
+                            <a href="/public_profile?id=${u.id}" class="open-btn">Профіль ➔</a>
+                        </div>
+                    `;
+                });
             } catch (err) {
                 console.error('Помилка завантаження результатів:', err);
+                listDiv.innerHTML = '<p style="color: #a0aec0;">Помилка під час пошуку.</p>';
             }
         }
     </script>

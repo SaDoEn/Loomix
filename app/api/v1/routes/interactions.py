@@ -3,73 +3,17 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db, get_like_service
-from app.models.interactions import Comment, CloseFriend
+from app.models.interactions import Comment
 from app.models.media import Media
 from app.models.user import User
 from app.schemas.like import LikeState
 from app.services.like_service import LikeService
+from app.services.comment_service import CommentService, CommentResponse
+from app.schemas.comment import CommentCreate
+from app.api.deps import get_comment_service
+
 
 router = APIRouter()
-
-
-@router.post("/media/{media_id}/like", response_model=LikeState)
-async def toggle_like(
-        media_id: int,
-        service: LikeService = Depends(get_like_service),
-        current_user: User = Depends(get_current_user),
-):
-    return await service.toggle(current_user.id, media_id)
-
-
-@router.get("/media/{media_id}/comments")
-async def get_comments(
-        media_id: int,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    stmt = select(Comment).where(Comment.media_id == media_id).order_by(Comment.created_at.asc())
-    res = await db.execute(stmt)
-    comments = res.scalars().all()
-
-    output = []
-    media_res = await db.execute(select(Media).where(Media.id == media_id))
-    media = media_res.scalar_one_or_none()
-    for c in comments:
-        user_res = await db.execute(select(User).where(User.id == c.user_id))
-        comment_owner = user_res.scalar_one_or_none()
-        output.append({
-            "id": c.id,
-            "text": c.text,
-            "username": comment_owner.username if comment_owner else "Анонім",
-            "created_at": c.created_at.strftime("%H:%M %d.%m.%Y"),
-            "can_delete": c.user_id == current_user.id or (media is not None and media.owner_id == current_user.id),
-        })
-    return output
-
-
-@router.post("/media/{media_id}/comments")
-async def add_comment(
-        media_id: int,
-        payload: dict,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    text = payload.get("text", "").strip()
-    if not text:
-        raise HTTPException(status_code=400, detail="Коментар не може бути порожнім")
-
-    comment = Comment(user_id=current_user.id, media_id=media_id, text=text)
-    db.add(comment)
-    await db.commit()
-    await db.refresh(comment)
-
-    return {
-        "id": comment.id,
-        "text": comment.text,
-        "username": current_user.username,
-        "created_at": comment.created_at.strftime("%H:%M %d.%m.%Y")
-    }
-
 
 @router.patch("/media/{media_id}/visibility")
 async def update_media_visibility(
@@ -93,28 +37,6 @@ async def update_media_visibility(
     await db.commit()
     return {"message": "Видимість оновлено", "is_private": media.is_private, "is_close_friends": media.is_close_friends}
 
-
-@router.post("/users/{target_id}/toggle-close-friend")
-async def toggle_close_friend(
-        target_id: int,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    stmt = select(CloseFriend).where(CloseFriend.user_id == current_user.id, CloseFriend.friend_id == target_id)
-    res = await db.execute(stmt)
-    cf = res.scalar_one_or_none()
-
-    if cf:
-        await db.delete(cf)
-        await db.commit()
-        return {"is_close_friend": False}
-    else:
-        new_cf = CloseFriend(user_id=current_user.id, friend_id=target_id)
-        db.add(new_cf)
-        await db.commit()
-        return {"is_close_friend": True}
-
-
 @router.delete("/media/{media_id}/comments/{comment_id}")
 async def delete_comment(
         media_id: int,
@@ -134,3 +56,40 @@ async def delete_comment(
     await db.delete(comment)
     await db.commit()
     return {"deleted": True}
+
+@router.post("/media/{media_id}/like", response_model=LikeState)
+async def toggle_like(
+    media_id: int,
+    service: LikeService = Depends(get_like_service),
+    current_user: User = Depends(get_current_user),
+):
+    return await service.toggle(current_user.id, media_id)
+
+
+@router.get("/media/{media_id}/comments", response_model=list[CommentResponse])
+async def get_comments(
+    media_id: int,
+    service: CommentService = Depends(get_comment_service),
+    current_user: User = Depends(get_current_user),
+):
+    return await service.list_for_media(media_id, current_user.id)
+
+
+@router.post("/media/{media_id}/comments", response_model=CommentResponse)
+async def add_comment(
+    media_id: int,
+    payload: CommentCreate,
+    service: CommentService = Depends(get_comment_service),
+    current_user: User = Depends(get_current_user),
+):
+    return await service.add(media_id, current_user, payload.text)
+
+
+@router.delete("/media/{media_id}/comments/{comment_id}", status_code=204)
+async def delete_comment(
+    media_id: int,
+    comment_id: int,
+    service: CommentService = Depends(get_comment_service),
+    current_user: User = Depends(get_current_user),
+):
+    await service.delete(media_id, comment_id, current_user.id)

@@ -116,7 +116,7 @@
             const formData = new FormData();
             formData.append('file', fileInput.files[0]);
 
-            const token = localStorage.getItem('token');
+            await apiFetch('/api/v1/media/upload-avatar', { method: 'POST', body: formData })
 
             try {
                 const response = await fetch('/api/v1/media/upload-avatar', {
@@ -127,7 +127,7 @@
 
                 if (response.ok) {
                     const data = await response.json();
-                    document.getElementById('userAvatar').src = `http://localhost:9000/media/${data.file_url}`;
+                    document.getElementById('userAvatar').src = `${MEDIA_BASE}${data.file_url}`;
                 } else {
                     const errData = await response.json();
                     alert(`Помилка: ${errData.detail || 'Не вдалося завантажити аватарку'}`);
@@ -139,7 +139,7 @@
 
 
         async function checkAuth() {
-            const token = localStorage.getItem('token');
+            await apiFetch('/api/v1/users/me')
             if (!token) {
                 window.location.href = '/login';
                 return;
@@ -174,7 +174,7 @@
         }
 
         async function loadUserPosts() {
-            const token = localStorage.getItem('token');
+            await apiFetch('/api/v1/media/my-posts');
             try {
                 const response = await fetch('/api/v1/media/my-posts', {
                     method: 'GET',
@@ -199,7 +199,7 @@
         }
 
         async function loadAvatar() {
-            const token = localStorage.getItem('token');
+            await apiFetch('/api/v1/media/get-avatar');
             try {
                 const response = await fetch('/api/v1/media/get-avatar', {
                     headers: { 'Authorization': `Bearer ${token}` }
@@ -207,7 +207,7 @@
                 if (response.ok) {
                     const avatar = await response.json();
                     if (avatar && avatar.file_url) {
-                        document.getElementById('userAvatar').src = `http://localhost:9000/media/${avatar.file_url}`;
+                        document.getElementById('userAvatar').src = `${MEDIA_BASE}${avatar.file_url}`;
                     }
                 }
             } catch (err) {
@@ -218,7 +218,7 @@
         async function uploadMedia(event) {
             event.preventDefault();
 
-            const token = localStorage.getItem('token');
+            await apiFetch("/api/v1/media/upload-post", { method: "POST", body: formData });
             const fileInput = document.getElementById("mediaFile");
             const titleInput = document.getElementById("mediaTitle");
             const descriptionInput = document.getElementById("mediaDescription");
@@ -265,7 +265,7 @@
             postCard.className = 'post-card';
             postCard.id = `post-${post.id}`;
 
-            const fileUrl = `http://localhost:9000/media/${post.file_url}`;
+            const fileUrl = `${MEDIA_BASE}${post.file_url}`;
 
             let mediaElement = '';
             if (post.file_type === 'video') {
@@ -289,7 +289,7 @@
         async function deletePost(postId) {
             if (!confirm("Ти впевнений, що хочеш видалити цей post?")) return;
 
-            const token = localStorage.getItem('token');
+            await apiFetch(/api/v1/media/delete-post/${postId},{ method: 'DELETE' });
             try {
                 const response = await fetch(`/api/v1/media/delete-post/${postId}`, {
                     method: 'DELETE',

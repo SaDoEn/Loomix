@@ -80,14 +80,11 @@
         }
 
         async function loadProfile() {
-            const token = localStorage.getItem('token');
             if (!targetUserId) { window.location.href = '/dashboard'; return; }
             if (await redirectIfOwnProfile()) return;
 
             try {
-                const res = await fetch(`/api/v1/users/${targetUserId}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+                const res = await apiFetch(`/api/v1/users/${targetUserId}`);
 
                 if (res.ok) {
                     const data = await res.json();
@@ -97,7 +94,7 @@
                     document.getElementById('following-count').innerText = data.following_count || 0;
 
                     if (data.avatar_url) {
-                        document.getElementById('userAvatar').src = `http://localhost:9000/media/${data.avatar_url}`;
+                        document.getElementById('userAvatar').src = `${MEDIA_BASE}${data.avatar_url}`;
                     }
                     isFollowing = data.is_following;
                     updateFollowButton();
@@ -114,10 +111,10 @@
         }
 
         async function toggleFollow() {
-            const token = localStorage.getItem('token');
+            await apiFetch(endpoint,{ method: 'POST'})
             const endpoint = isFollowing ? `/api/v1/users/${targetUserId}/unfollow` : `/api/v1/users/${targetUserId}/follow`;
 
-            const res = await fetch(endpoint, { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+            const res = await apiFetch(endpoint, { method: 'POST' });
             if (res.ok) {
                 isFollowing = !isFollowing;
                 let elem = document.getElementById('followers-count');
@@ -127,10 +124,7 @@
         }
 
         async function loadUserPosts() {
-            const token = localStorage.getItem('token');
-            const res = await fetch(`/api/v1/media/user-posts/${targetUserId}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
+            const res = await apiFetch(`/api/v1/media/user-posts/${targetUserId}`);
 
             if (res.ok) {
                 userPosts = await res.json();
@@ -142,8 +136,8 @@
                     const html = `
                         <div class="post-card" onclick="openMediaModal(${index})">
                             ${isVideo
-                                ? `<video src="http://localhost:9000/media/${post.file_url}"></video>`
-                                : `<img src="http://localhost:9000/media/${post.file_url}">`}
+                                ? `<video src="${MEDIA_BASE}${post.file_url}"></video>`
+                                : `<img src="${MEDIA_BASE}${post.file_url}">`}
                         </div>`;
                     container.innerHTML += html;
                 });
