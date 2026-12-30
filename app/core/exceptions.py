@@ -16,3 +16,12 @@ class CommentNotFound(DomainError):
 class PermissionDenied(DomainError):
     status_code = 403
     detail = "Немає прав на цю дію"
+
+
+class UserNotFound(DomainError):
+    status_code = 404
+    detail = "Користувача не знайдено"
+
+
+class CannotAddSelfToCircle(DomainError):
+    detail = "Не можна додати себе до свого кола"

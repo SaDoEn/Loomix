@@ -2,7 +2,8 @@ import pytest
 
 from app.core.exceptions import MediaNotFound, PermissionDenied
 from app.services.comment_service import CommentService
-from tests.fakes import FakeCommentRepository, FakeMediaRepository, make_comment, make_media
+from app.services.media_access import MediaAccess
+from tests.fakes import FakeCircleRepository, FakeCommentRepository, FakeMediaRepository, make_comment, make_media
 
 OWNER, AUTHOR, STRANGER = 1, 2, 3
 MEDIA_ID = 10
@@ -11,7 +12,7 @@ MEDIA_ID = 10
 def build_service():
     media = FakeMediaRepository([make_media(MEDIA_ID, OWNER)])
     comments = FakeCommentRepository([make_comment(1, AUTHOR, MEDIA_ID)])
-    return CommentService(comments, media), comments
+    return CommentService(comments, MediaAccess(media, FakeCircleRepository())), comments
 
 
 async def test_stranger_cannot_delete_comment():

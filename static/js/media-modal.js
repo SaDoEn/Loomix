@@ -1,9 +1,33 @@
 let userPosts = [];
 let currentIndex = 0;
 
+fillVisibilitySelect(document.getElementById('modalVisibility'));
+
 function renderLikeState(post) {
     document.getElementById('likesCount').innerText = post.likes_count || 0;
     document.getElementById('likeBtn').classList.toggle('liked', !!post.is_liked);
+}
+
+function renderVisibility(post) {
+    const select = document.getElementById('modalVisibility');
+    select.hidden = !canEditVisibility();
+    select.value = post.visibility;
+}
+
+async function changeVisibility(visibility) {
+    const post = userPosts[currentIndex];
+    const res = await apiFetch(`/api/v1/media/${post.id}/visibility`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ visibility })
+    });
+    if (!res.ok) {
+        renderVisibility(post);
+        return;
+    }
+    post.visibility = (await res.json()).visibility;
+    const badge = document.getElementById(`badge-${post.id}`);
+    if (badge) badge.textContent = VISIBILITY_LABELS[post.visibility];
 }
 
 function openMediaModalById(postId) {
@@ -22,6 +46,7 @@ function openMediaModal(index) {
     document.getElementById('commentInput').value = '';
 
     renderMediaContent(post);
+    renderVisibility(post);
     loadComments(post.id);
     document.getElementById('mediaModal').style.display = 'flex';
 }

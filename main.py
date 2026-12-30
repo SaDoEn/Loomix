@@ -10,7 +10,13 @@ from app.api.v1.routes.subscriptions import router as subscriptions_router
 from app.storage.s3 import storage
 from app.core.exceptions import DomainError
 
-app = FastAPI(title="Photo API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    await storage.init_bucket()
+    yield
+
+
+app = FastAPI(title="Photo API", lifespan=lifespan)
 
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
@@ -19,13 +25,6 @@ app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
 app.include_router(media_router, prefix="/api/v1")
 app.include_router(subscriptions_router, prefix="/api/v1", tags=["Subscriptions"])
 app.include_router(interactions_router, prefix="/api/v1", tags=["Interactions"])
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    await storage.init_bucket()
-    yield
-
-app = FastAPI(title="Photo API", lifespan=lifespan)
 
 @app.get("/", response_class=HTMLResponse)
 async def render_index(request: Request):

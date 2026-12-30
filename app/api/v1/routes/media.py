@@ -1,15 +1,17 @@
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException, status
-from sqlalchemy import select, or_, func
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_user, get_db, get_media_access
 from app.models.interactions import Like
 from app.models.media import Media
+from app.models.visibility import Visibility
 from app.models.user import User
 from app.schemas.media import MediaResponse
 from app.services.media import MediaService
+from app.services.media_access import MediaAccess
 from app.services.upload_validation import read_validated_upload
 from app.storage.s3 import storage
 
@@ -33,13 +35,14 @@ async def upload_post(
         file: UploadFile = File(...),
         title: Optional[str] = Form(None),
         description: Optional[str] = Form(None),
+        visibility: Visibility = Form(Visibility.PUBLIC),
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
 ):
     upload = await read_validated_upload(file, {"image", "video"})
     return await MediaService.create_user_media(
         db=db, upload=upload, user_id=current_user.id,
-        is_avatar=False, title=title, description=description,
+        is_avatar=False, title=title, description=description, visibility=visibility,
     )
 
 
@@ -110,13 +113,9 @@ async def attach_likes(db, posts, current_user):
 @router.get("/user-posts/{user_id}", response_model=List[MediaResponse])
 async def get_user_posts(
         user_id: int,
+        access: MediaAccess = Depends(get_media_access),
         db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        current_user: User = Depends(get_current_user),
 ):
-    stmt = select(Media).where(
-        (Media.owner_id == user_id) &
-        or_(Media.is_avatar == False, Media.is_avatar.is_(None))
-    ).order_by(Media.created_at.desc())
-
-    posts = (await db.execute(stmt)).scalars().all()
+    posts = await access.visible_posts(user_id, current_user.id)
     return await attach_likes(db, posts, current_user)

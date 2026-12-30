@@ -31,13 +31,13 @@ class Comment(Base):
     user = relationship("User")
 
 
-class CloseFriend(Base):
-    __tablename__ = "close_friends"
+class CircleMember(Base):
+    __tablename__ = "circle_members"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    friend_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    owner_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    member_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
 
     __table_args__ = (
-        UniqueConstraint('user_id', 'friend_id', name='_user_close_friend_uc'),
+        UniqueConstraint("owner_id", "member_id", name="uq_circle_owner_member"),
     )

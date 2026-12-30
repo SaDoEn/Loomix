@@ -2,11 +2,13 @@ import pytest
 
 from app.core.exceptions import MediaNotFound
 from app.services.like_service import LikeService
-from tests.fakes import FakeLikeRepository, FakeMediaRepository, make_media
+from app.services.media_access import MediaAccess
+from tests.fakes import FakeCircleRepository, FakeLikeRepository, FakeMediaRepository, make_media
 
 
 def build_service():
-    return LikeService(FakeLikeRepository(), FakeMediaRepository([make_media(10, owner_id=1)]))
+    media = FakeMediaRepository([make_media(10, owner_id=1)])
+    return LikeService(FakeLikeRepository(), MediaAccess(media, FakeCircleRepository()))
 
 
 async def test_first_toggle_sets_like():

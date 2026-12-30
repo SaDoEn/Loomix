@@ -1,4 +1,5 @@
 const MEDIA_BASE = 'http://localhost:9000/media/';
+const VISIBILITY_LABELS = { public: '🌍 Усім', circle: '👥 Коло', private: '🔒 Лише я' };
 
 function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,4 +42,10 @@ async function showUsersList(kind, userId) {
 
 function closeUsersModal() {
     document.getElementById('users-modal').style.display = 'none';
+}
+
+function fillVisibilitySelect(select) {
+    for (const [value, label] of Object.entries(VISIBILITY_LABELS)) {
+        select.add(new Option(label, value));
+    }
 }

@@ -6,15 +6,15 @@ from sqlalchemy import delete, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from app.api.deps import get_current_user
-from app.api.deps import get_db
+from app.api.deps import get_db, get_circle_service, get_current_user
 from app.core.security import get_password_hash as hash_password, verify_password, create_access_token
-from app.models.interactions import CloseFriend
 from app.models.media import Media
 from app.models.subscriptions import Subscription
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse, UserPublicProfile
 from app.services.subscription import SubscriptionService
+from app.schemas.circle import CircleState
+from app.services.circle_service import CircleService
 
 router = APIRouter(tags=["users"])
 
@@ -95,7 +95,7 @@ async def read_users_me(
 async def search_users(
         q: str = Query(..., min_length=1),
         db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        current_user: User = Depends(get_current_user),
 ):
     term = q.lstrip('@').strip()
     if not term:
@@ -140,7 +140,8 @@ async def search_users(
 async def get_user_profile(
         user_id: int,
         db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
+        current_user: User = Depends(get_current_user),
+        circle: CircleService = Depends(get_circle_service),
 ):
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalars().first()
@@ -165,7 +166,8 @@ async def get_user_profile(
         avatar_url=avatar_url,
         followers_count=stats["followers_count"],
         following_count=stats["following_count"],
-        is_following=is_following
+        is_following=is_following,
+        in_circle=await circle.is_member(current_user.id, user_id),
     )
 
 
@@ -207,25 +209,10 @@ async def unfollow_user(
     return {"message": "Successfully unfollowed"}
 
 
-@router.post("/{user_id}/toggle-close-friend")
-async def toggle_close_friend(
+@router.post("/{user_id}/toggle-circle", response_model=CircleState)
+async def toggle_circle_member(
         user_id: int,
-        db: AsyncSession = Depends(get_db),
-        current_user: User = Depends(get_current_user)
-):
-    stmt = select(CloseFriend).where(
-        CloseFriend.user_id == current_user.id,
-        CloseFriend.friend_id == user_id
-    )
-    res = await db.execute(stmt)
-    cf = res.scalar_one_or_none()
-
-    if cf:
-        await db.delete(cf)
-        await db.commit()
-        return {"is_close_friend": False}
-    else:
-        new_cf = CloseFriend(user_id=current_user.id, friend_id=user_id)
-        db.add(new_cf)
-        await db.commit()
-        return {"is_close_friend": True}
+        service: CircleService = Depends(get_circle_service),
+        current_user: User = Depends(get_current_user),
+) -> CircleState:
+    return await service.toggle_member(current_user.id, user_id)

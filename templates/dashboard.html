@@ -82,6 +82,10 @@
                         <textarea id="mediaDescription" placeholder="Опис вашого поста..." style="width: 100%; padding: 8px; background: #1e293b; border: 1px solid #334155; border-radius: 4px; color: #fff; resize: vertical; box-sizing: border-box;"></textarea>
                     </div>
 
+                    <div style="margin-bottom: 15px; text-align: left;">
+                    <label style="display: block; margin-bottom: 5px; color: #94a3b8;">Хто бачить:</label>
+                    <select id="mediaVisibility" class="visibility-select"></select>
+                    </div>
                     <button type="submit" style="width: 100%; padding: 10px; background: #0891b2; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 16px;">
                         Опублікувати пост
                     </button>
@@ -104,6 +108,8 @@
     <script>
         let currentUserId = null;
         let currentUsername = '';
+        fillVisibilitySelect(document.getElementById('mediaVisibility'));
+        function canEditVisibility() { return true; }
 
         function getModalAuthor() {
             return { name: currentUsername, avatar: document.getElementById('userAvatar').src };
@@ -111,155 +117,90 @@
 
         async function uploadAvatar() {
             const fileInput = document.getElementById('avatarInput');
-            if (!fileInput.files || fileInput.files.length === 0) return;
+            if (!fileInput.files.length) return;
 
             const formData = new FormData();
             formData.append('file', fileInput.files[0]);
 
-            await apiFetch('/api/v1/media/upload-avatar', { method: 'POST', body: formData })
-
-            try {
-                const response = await fetch('/api/v1/media/upload-avatar', {
-                    method: 'POST',
-                    headers: { 'Authorization': `Bearer ${token}` },
-                    body: formData
-                });
-
-                if (response.ok) {
-                    const data = await response.json();
-                    document.getElementById('userAvatar').src = `${MEDIA_BASE}${data.file_url}`;
-                } else {
-                    const errData = await response.json();
-                    alert(`Помилка: ${errData.detail || 'Не вдалося завантажити аватарку'}`);
-                }
-            } catch (err) {
-                console.error("Помилка при завантаженні аватарки:", err);
+            const res = await apiFetch('/api/v1/media/upload-avatar', { method: 'POST', body: formData });
+            if (!res.ok) {
+                const err = await res.json();
+                alert(`Помилка: ${err.detail || 'Не вдалося завантажити аватарку'}`);
+                return;
             }
+            const data = await res.json();
+            document.getElementById('userAvatar').src = MEDIA_BASE + data.file_url;
         }
 
 
         async function checkAuth() {
-            await apiFetch('/api/v1/users/me')
-            if (!token) {
-                window.location.href = '/login';
-                return;
-            }
+            const res = await apiFetch('/api/v1/users/me');
+            if (!res.ok) return;
 
-            try {
-                const response = await fetch('/api/v1/users/me', {
-                    method: 'GET',
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+            const user = await res.json();
+            document.getElementById('followers-count').innerText = user.followers_count || 0;
+            document.getElementById('following-count').innerText = user.following_count || 0;
+            currentUserId = user.id;
+            currentUsername = user.username;
+            document.getElementById('myName').innerText = user.username;
+            document.getElementById('myTag').innerText = '@' + user.tag;
 
-                if (response.ok) {
-                    const user = await response.json();
-                    document.getElementById('followers-count').innerText = user.followers_count || 0;
-                    document.getElementById('following-count').innerText = user.following_count || 0;
-                    currentUserId = user.id;
-                    currentUsername = user.username;
-                    document.getElementById('myName').innerText = user.username;
-                    document.getElementById('myTag').innerText = '@' + user.tag;
-
-                    await loadUserPosts();
-                    await loadAvatar();
-                } else {
-                    localStorage.removeItem('token');
-                    window.location.href = '/login';
-                }
-            } catch (err) {
-                console.error('Помилка авторизації:', err);
-                localStorage.removeItem('token');
-                window.location.href = '/login';
-            }
+            await loadUserPosts();
+            await loadAvatar();
         }
 
         async function loadUserPosts() {
-            await apiFetch('/api/v1/media/my-posts');
-            try {
-                const response = await fetch('/api/v1/media/my-posts', {
-                    method: 'GET',
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+            const res = await apiFetch('/api/v1/media/my-posts');
+            if (!res.ok) return;
 
-                if (response.ok) {
-                    const posts = await response.json();
-                    userPosts = posts;
-                    if (posts.length > 0) {
-                        const noPostsMsg = document.getElementById('no-posts-msg');
-                        if (noPostsMsg) noPostsMsg.remove();
+            userPosts = await res.json();
+            if (!userPosts.length) return;
 
-                        const gallery = document.getElementById('postsGallery');
-                        gallery.innerHTML = '';
-                        posts.forEach(post => addPostToGallery(post));
-                    }
-                }
-            } catch (err) {
-                console.error('Помилка завантаження публікацій:', err);
-            }
+            document.getElementById('no-posts-msg')?.remove();
+            document.getElementById('postsGallery').innerHTML = '';
+            userPosts.forEach(post => addPostToGallery(post));
         }
 
         async function loadAvatar() {
-            await apiFetch('/api/v1/media/get-avatar');
-            try {
-                const response = await fetch('/api/v1/media/get-avatar', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (response.ok) {
-                    const avatar = await response.json();
-                    if (avatar && avatar.file_url) {
-                        document.getElementById('userAvatar').src = `${MEDIA_BASE}${avatar.file_url}`;
-                    }
-                }
-            } catch (err) {
-                console.error("Не вдалося завантажити аватарку:", err);
+            const res = await apiFetch('/api/v1/media/get-avatar');
+            if (!res.ok) return;
+
+            const avatar = await res.json();
+            if (avatar?.file_url) {
+                document.getElementById('userAvatar').src = MEDIA_BASE + avatar.file_url;
             }
         }
 
         async function uploadMedia(event) {
             event.preventDefault();
 
-            await apiFetch("/api/v1/media/upload-post", { method: "POST", body: formData });
-            const fileInput = document.getElementById("mediaFile");
-            const titleInput = document.getElementById("mediaTitle");
-            const descriptionInput = document.getElementById("mediaDescription");
-
             const formData = new FormData();
-            formData.append("file", fileInput.files[0]);
+            formData.append('file', document.getElementById('mediaFile').files[0]);
+            const title = document.getElementById('mediaTitle').value;
+            const description = document.getElementById('mediaDescription').value;
+            if (title) formData.append('title', title);
+            if (description) formData.append('description', description);
+            formData.append('visibility', document.getElementById('mediaVisibility').value);
 
-            if (titleInput.value) formData.append("title", titleInput.value);
-            if (descriptionInput.value) formData.append("description", descriptionInput.value);
-
-            try {
-                const response = await fetch("/api/v1/media/upload-post", {
-                    method: "POST",
-                    headers: { "Authorization": `Bearer ${token}` },
-                    body: formData
-                });
-
-                if (response.ok) {
-                    const newPost = await response.json();
-
-                    const statusBlock = document.getElementById('statusMessage');
-                    statusBlock.style.display = 'block';
-                    setTimeout(() => { statusBlock.style.display = 'none'; }, 3000);
-
-                    document.getElementById("uploadForm").reset();
-
-                    const noPostsMsg = document.getElementById('no-posts-msg');
-                    if (noPostsMsg) noPostsMsg.remove();
-                    userPosts.unshift(newPost);
-                    addPostToGallery(newPost);
-                    addPostToGallery(newPost);
-                } else {
-                    const errorData = await response.json();
-                    alert("Помилка: " + (errorData.detail || "Не вдалося завантажити"));
-                }
-            } catch (error) {
-                console.error("Error:", error);
+            const res = await apiFetch('/api/v1/media/upload-post', { method: 'POST', body: formData });
+            if (!res.ok) {
+                const err = await res.json();
+                alert('Помилка: ' + (err.detail || 'Не вдалося завантажити'));
+                return;
             }
+
+            const newPost = await res.json();
+            const statusBlock = document.getElementById('statusMessage');
+            statusBlock.style.display = 'block';
+            setTimeout(() => { statusBlock.style.display = 'none'; }, 3000);
+
+            document.getElementById('uploadForm').reset();
+            document.getElementById('no-posts-msg')?.remove();
+            userPosts.unshift(newPost);
+            addPostToGallery(newPost, true);
         }
 
-        function addPostToGallery(post) {
+        function addPostToGallery(post, atStart = false) {
             const gallery = document.getElementById('postsGallery');
             const postCard = document.createElement('div');
             postCard.className = 'post-card';
@@ -279,37 +220,29 @@
                 <div class="post-content">
                     <h4 class="post-title">${esc(post.title || 'Без назви')}</h4>
                     <p class="post-desc">${esc(post.description)}</p>
+                    <span class="visibility-badge" id="badge-${post.id}">${VISIBILITY_LABELS[post.visibility]}</span>
                     <button class="delete-btn" onclick="deletePost(${post.id})">Видалити 🗑️</button>
                 </div>
             `;
 
-            gallery.insertBefore(postCard, gallery.firstChild);
+            atStart ? gallery.prepend(postCard) : gallery.append(postCard);
         }
 
         async function deletePost(postId) {
-            if (!confirm("Ти впевнений, що хочеш видалити цей post?")) return;
+            if (!confirm('Ти впевнений, що хочеш видалити цей пост?')) return;
 
-            await apiFetch(/api/v1/media/delete-post/${postId},{ method: 'DELETE' });
-            try {
-                const response = await fetch(`/api/v1/media/delete-post/${postId}`, {
-                    method: 'DELETE',
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+            const res = await apiFetch(`/api/v1/media/delete-post/${postId}`, { method: 'DELETE' });
+            if (!res.ok) {
+                alert('Не вдалося видалити пост.');
+                return;
+            }
 
-                if (response.ok) {
-                    userPosts = userPosts.filter(p => p.id !== postId);
-                    const postCard = document.getElementById(`post-${postId}`);
-                    if (postCard) postCard.remove();
+            userPosts = userPosts.filter(p => p.id !== postId);
+            document.getElementById(`post-${postId}`)?.remove();
 
-                    const gallery = document.getElementById('postsGallery');
-                    if (gallery.children.length === 0) {
-                        gallery.innerHTML = `<p id="no-posts-msg" style="color: #4a5568; grid-column: 1/-1; text-align: center; margin-top: 20px;">У тебе ще немає публікацій. Створи свій перший пост вище!</p>`;
-                    }
-                } else {
-                    alert("Не вдалося видалити пост.");
-                }
-            } catch (err) {
-                console.error("Помилка при видаленні:", err);
+            const gallery = document.getElementById('postsGallery');
+            if (!gallery.children.length) {
+                gallery.innerHTML = `<p id="no-posts-msg" style="color: #4a5568; grid-column: 1/-1; text-align: center; margin-top: 20px;">У тебе ще немає публікацій. Створи свій перший пост вище!</p>`;
             }
         }
 

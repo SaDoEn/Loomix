@@ -2,6 +2,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.media import Media
+from app.models.visibility import Visibility
 from app.services.upload_validation import ValidatedUpload
 from app.storage.s3 import storage
 
@@ -14,7 +15,8 @@ class MediaService:
             user_id: int,
             is_avatar: bool = False,
             title: str = None,
-            description: str = None
+            description: str = None,
+            visibility: Visibility = Visibility.PUBLIC,
     ) -> Media:
         folder = "avatars" if is_avatar else "posts"
         file_url = await storage.upload_file(upload, folder=folder)
@@ -31,6 +33,7 @@ class MediaService:
             file_type=upload.kind,
             is_avatar=is_avatar,
             owner_id=user_id,
+            visibility=visibility,
         )
 
         db.add(db_media)

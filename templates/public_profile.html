@@ -51,6 +51,7 @@
                 <div style="cursor:pointer" onclick="showUsersList('following', targetUserId)"><span id="following-count">0</span> Підписок</div>
             </div>
             <button id="btnFollow" class="btn-follow" onclick="toggleFollow()">Підписатися</button>
+            <button id="btnCircle" class="btn-follow" onclick="toggleCircle()">Додати в коло</button>
         </div>
 
         <div id="postsGrid" class="posts-grid"></div>
@@ -67,6 +68,22 @@
         const urlParams = new URLSearchParams(window.location.search);
         const targetUserId = urlParams.get('id');
         let isFollowing = false;
+        let inCircle = false;
+
+        function canEditVisibility() { return false; }
+
+        function updateCircleButton() {
+            const btn = document.getElementById('btnCircle');
+            btn.innerText = inCircle ? '👥 У твоєму колі' : 'Додати в коло';
+            btn.classList.toggle('following', inCircle);
+        }
+
+        async function toggleCircle() {
+            const res = await apiFetch(`/api/v1/users/${targetUserId}/toggle-circle`, { method: 'POST' });
+            if (!res.ok) return;
+            inCircle = (await res.json()).in_circle;
+            updateCircleButton();
+        }
 
         async function redirectIfOwnProfile() {
             const res = await apiFetch('/api/v1/users/me');
@@ -98,6 +115,7 @@
                     }
                     isFollowing = data.is_following;
                     updateFollowButton();
+                    inCircle = data.in_circle; updateCircleButton();
                 }
 
                 loadUserPosts();
@@ -111,7 +129,6 @@
         }
 
         async function toggleFollow() {
-            await apiFetch(endpoint,{ method: 'POST'})
             const endpoint = isFollowing ? `/api/v1/users/${targetUserId}/unfollow` : `/api/v1/users/${targetUserId}/follow`;
 
             const res = await apiFetch(endpoint, { method: 'POST' });

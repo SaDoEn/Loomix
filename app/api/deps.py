@@ -8,12 +8,16 @@ from sqlalchemy.future import select
 
 from app.repositories.media_repository import MediaRepository
 from app.repositories.comment_repository import CommentRepository
+from app.repositories.like_repository import LikeRepository
+from app.repositories.circle_repository import CircleRepository
+from app.repositories.user_repository import UserRepository
 from app.services.comment_service import CommentService
+from app.services.like_service import LikeService
+from app.services.circle_service import CircleService
+from app.services.media_access import MediaAccess
 from app.core.security import SECRET_KEY, ALGORITHM
 from app.db.session import SessionLocal
 from app.models.user import User
-from app.repositories.like_repository import LikeRepository
-from app.services.like_service import LikeService
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/login")
 
@@ -48,10 +52,22 @@ async def get_current_user(
 
     return user
 
+def get_media_access(db: AsyncSession = Depends(get_db)) -> MediaAccess:
+    return MediaAccess(MediaRepository(db), CircleRepository(db))
 
-def get_like_service(db: AsyncSession = Depends(get_db)) -> LikeService:
-    return LikeService(LikeRepository(db), MediaRepository(db))
+
+def get_like_service(
+        db: AsyncSession = Depends(get_db),
+        access: MediaAccess = Depends(get_media_access),
+) -> LikeService:
+    return LikeService(LikeRepository(db), access)
 
 
-def get_comment_service(db: AsyncSession = Depends(get_db)) -> CommentService:
-    return CommentService(CommentRepository(db), MediaRepository(db))
+def get_comment_service(
+        db: AsyncSession = Depends(get_db),
+        access: MediaAccess = Depends(get_media_access),
+) -> CommentService:
+    return CommentService(CommentRepository(db), access)
+
+def get_circle_service(db: AsyncSession = Depends(get_db)) -> CircleService:
+    return CircleService(CircleRepository(db), UserRepository(db), MediaRepository(db))
