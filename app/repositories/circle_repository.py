@@ -29,3 +29,9 @@ class CircleRepository:
             select(CircleMember.member_id).where(CircleMember.owner_id == owner_id)
         )
         return set(result.scalars())
+
+    async def owner_ids(self, member_id: int) -> set[int]:
+        result = await self.db.execute(
+            select(CircleMember.owner_id).where(CircleMember.member_id == member_id)
+        )
+        return set(result.scalars())

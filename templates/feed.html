@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Стрічка</title>
+    <link rel="stylesheet" href="/static/css/media-modal.css">
+    <link rel="stylesheet" href="/static/css/navbar.css">
+    <style>
+        body { background: #121212; color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px 0; }
+.page-head { width: 80%; max-width: 900px; margin: 0 auto; }
+        .feed { width: 90%; max-width: 600px; margin: 0 auto; }
+        .feed-card { background: #1e1e1e; border: 1px solid #2a2a2a; border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+        .feed-author { display: flex; align-items: center; gap: 10px; padding: 12px; cursor: pointer; font-weight: bold; }
+        .feed-card img.feed-media, .feed-card video.feed-media { width: 100%; max-height: 600px; object-fit: contain; background: #000; cursor: pointer; display: block; }
+        .feed-caption { padding: 12px; color: #ddd; }
+        .feed-empty { text-align: center; color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <div class="page-head">
+        {% include 'partials/navbar.html' %}
+    </div>
+    <div class="feed">
+        <div id="feedList"></div>
+        <p id="feedEmpty" class="feed-empty" hidden>Тут поки порожньо. Підпишись на когось через пошук.</p>
+    </div>
+
+    {% include 'partials/media_modal.html' %}
+
+    <script src="/static/js/common.js"></script>
+    <script src="/static/js/navbar.js"></script>
+    <script src="/static/js/media-modal.js"></script>
+    <script>
+        const PAGE_SIZE = 12;
+        const NO_AVATAR = 'https://placehold.co/150x150?text=Ava';
+
+        function canEditVisibility() { return false; }
+
+        function avatarUrl(post) {
+            return post.owner_avatar ? MEDIA_BASE + post.owner_avatar : NO_AVATAR;
+        }
+
+        function getModalAuthor() {
+            const post = userPosts[currentIndex];
+            return { name: post.owner.username, avatar: avatarUrl(post) };
+        }
+
+        function buildAuthor(post) {
+            const author = document.createElement('div');
+            author.className = 'feed-author';
+            author.onclick = () => openUserProfile(post.owner.id);
+
+            const avatar = document.createElement('img');
+            avatar.className = 'mini-avatar';
+            avatar.src = avatarUrl(post);
+
+            const name = document.createElement('span');
+            name.textContent = post.owner.username;
+
+            author.append(avatar, name);
+            return author;
+        }
+
+        function buildMedia(post) {
+            const media = document.createElement(post.file_type === 'video' ? 'video' : 'img');
+            media.className = 'feed-media';
+            media.loading = 'lazy';
+            media.preload = 'metadata';
+            media.src = post.url;
+            media.onclick = () => openMediaModalById(post.id);
+            return media;
+        }
+
+        function buildCard(post) {
+            const card = document.createElement('div');
+            card.className = 'feed-card';
+
+            const caption = document.createElement('div');
+            caption.className = 'feed-caption';
+            caption.textContent = post.title || '';
+
+            card.append(buildAuthor(post), buildMedia(post), caption);
+            return card;
+        }
+
+                let isLoading = false;
+        let hasMore = true;
+
+        const observer = new IntersectionObserver(entries => {
+            if (entries.some(entry => entry.isIntersecting)) loadFeed();
+        });
+
+        function watchForMore() {
+            observer.disconnect();
+            if (!hasMore) return;
+
+            const cards = document.querySelectorAll('.feed-card');
+            const trigger = cards[cards.length - 4];
+            if (trigger) observer.observe(trigger);
+        }
+
+        async function loadFeed() {
+            if (isLoading || !hasMore) return;
+            isLoading = true;
+
+            const last = userPosts[userPosts.length - 1];
+            const query = last ? `&before_id=${last.id}` : '';
+            const res = await apiFetch(`/api/v1/feed?limit=${PAGE_SIZE}${query}`);
+
+            if (res.ok) {
+                const posts = await res.json();
+                userPosts.push(...posts);
+                posts.forEach(post => document.getElementById('feedList').append(buildCard(post)));
+
+                hasMore = posts.length === PAGE_SIZE;
+                document.getElementById('feedEmpty').hidden = userPosts.length > 0;
+                watchForMore();
+            }
+            isLoading = false;
+        }
+
+        loadFeed();
+    </script>
+</body>
+</html>

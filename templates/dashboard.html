@@ -209,9 +209,9 @@
 
             let mediaElement = '';
             if (post.file_type === 'video') {
-                mediaElement = `<video src="${fileUrl}" onclick="openMediaModalById(${post.id})"></video>`;
+                mediaElement = `<video src="${fileUrl}" preload="metadata" onclick="openMediaModalById(${post.id})"></video>`;
             } else {
-                mediaElement = `<img src="${fileUrl}" alt="${esc(post.title || '')}" onclick="openMediaModalById(${post.id})" style="cursor:pointer" onerror="this.src='https://placehold.co/600x400?text=Помилка+завантаження'">`;
+                mediaElement = `<img src="${fileUrl}" loading="lazy" alt="${esc(post.title || '')}" onclick="openMediaModalById(${post.id})" style="cursor:pointer" onerror="this.src='https://placehold.co/600x400?text=Помилка+завантаження'">`;
             }
 
             postCard.innerHTML = `

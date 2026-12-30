@@ -94,6 +94,8 @@ class FakeCircleRepository:
     async def member_ids(self, owner_id):
         return {member for owner, member in self.pairs if owner == owner_id}
 
+    async def owner_ids(self, member_id):
+        return {owner for owner, member in self.pairs if member == member_id}
 
 class FakeUserRepository:
     def __init__(self, users=()):
@@ -101,3 +103,20 @@ class FakeUserRepository:
 
     async def get(self, user_id):
         return self.items.get(user_id)
+
+
+
+class FakeFeedRepository:
+    def __init__(self, follows=()):
+        self.follows = set(follows)
+        self.asked = None
+
+    async def following_ids(self, user_id):
+        return {target for follower, target in self.follows if follower == user_id}
+
+    async def list_posts(self, owner_ids, circle_owner_ids, before_id, limit):
+        self.asked = (owner_ids, circle_owner_ids, before_id, limit)
+        return []
+    
+    async def avatar_keys(self, owner_ids):
+        return {}

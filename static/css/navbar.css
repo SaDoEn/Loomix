@@ -10,6 +10,8 @@
 .navbar-more { padding: 10px; background: #1e293b; color: #00adb5; font-weight: bold; text-align: center; cursor: pointer; font-size: 13px; }
 .navbar-more:hover { background: #253346; }
 .navbar-actions { display: flex; align-items: center; gap: 15px; }
-.navbar-link { color: #00adb5; text-decoration: none; font-weight: bold; }
+.navbar-link { color: #00adb5; text-decoration: none; font-weight: bold; padding: 8px 4px; border-bottom: 3px solid transparent; }
+.navbar-link:hover { color: #fff; }
+.navbar-link.active { color: #fff; border-bottom-color: #00e5ff; }
 .navbar-logout { background: #ff5252; padding: 8px 16px; font-size: 14px; text-decoration: none; color: white; border-radius: 4px; }
 .navbar-logout:hover { background: #cc3f3f; }

@@ -11,6 +11,8 @@ from app.repositories.comment_repository import CommentRepository
 from app.repositories.like_repository import LikeRepository
 from app.repositories.circle_repository import CircleRepository
 from app.repositories.user_repository import UserRepository
+from app.repositories.feed_repository import FeedRepository
+from app.services.feed_service import FeedService
 from app.services.comment_service import CommentService
 from app.services.like_service import LikeService
 from app.services.circle_service import CircleService
@@ -72,3 +74,5 @@ def get_comment_service(
 def get_circle_service(db: AsyncSession = Depends(get_db)) -> CircleService:
     return CircleService(CircleRepository(db), UserRepository(db), MediaRepository(db))
 
+def get_feed_service(db: AsyncSession = Depends(get_db)) -> FeedService:
+    return FeedService(FeedRepository(db), CircleRepository(db))

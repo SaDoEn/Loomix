@@ -64,3 +64,5 @@ document.getElementById('logout-link').addEventListener('click', (e) => {
     localStorage.removeItem('token');
     window.location.href = '/login';
 });
+
+document.querySelector(`.navbar-link[href="${location.pathname}"]`)?.classList.add('active');

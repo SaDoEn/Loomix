@@ -50,7 +50,7 @@
                 if (response.ok) {
                     localStorage.setItem('token', data.access_token);
 
-                    window.location.href = '/dashboard';
+                    window.location.href = '/feed';
                 } else {
                     errorDiv.innerText = data.detail || 'Невірний email або пароль';
                     errorDiv.style.display = 'block';

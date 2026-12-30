@@ -153,8 +153,8 @@
                     const html = `
                         <div class="post-card" onclick="openMediaModal(${index})">
                             ${isVideo
-                                ? `<video src="${post.url}"></video>`
-                                : `<img src="${post.url}">`}
+                                ? `<video src="${post.url}" preload="metadata"></video>`
+                                : `<img src="${post.url}" loading="lazy">`}
                         </div>`;
                     container.innerHTML += html;
                 });
