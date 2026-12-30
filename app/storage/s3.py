@@ -1,5 +1,6 @@
 import json
 import uuid
+from botocore.config import Config
 
 import aioboto3
 from fastapi import HTTPException
@@ -34,7 +35,7 @@ class S3Storage:
                         "Effect": "Allow",
                         "Principal": "*",
                         "Action": ["s3:GetObject"],
-                        "Resource": [f"arn:aws:s3:::{settings.MINIO_BUCKET}/*"]
+                        "Resource": [f"arn:aws:s3:::{settings.MINIO_BUCKET}/avatars/*"]
                     }
                 ]
             }
@@ -47,6 +48,24 @@ class S3Storage:
                 print(f"🔓 Політику Public Read успішно застосовано до бакета '{settings.MINIO_BUCKET}'!")
             except Exception as e:
                 print(f"❌ Помилка встановлення політики бакета: {e}")
+
+    async def temporary_urls(self, keys: list[str]) -> dict[str, str]:
+        async with self.session.client(
+                "s3",
+                endpoint_url=f"http://{settings.MINIO_PUBLIC_ENDPOINT}",
+                aws_access_key_id=settings.MINIO_ACCESS_KEY,
+                aws_secret_access_key=settings.MINIO_SECRET_KEY,
+                region_name="us-east-1",
+                config=Config(signature_version="s3v4"),
+        ) as s3:
+            return {
+                key: await s3.generate_presigned_url(
+                    "get_object",
+                    Params={"Bucket": settings.MINIO_BUCKET, "Key": key},
+                    ExpiresIn=3600,
+                )
+                for key in keys
+            }
 
     async def upload_file(self, upload: ValidatedUpload, folder: str = "posts") -> str:
         key = f"{folder}/{uuid.uuid4()}.{upload.extension}"

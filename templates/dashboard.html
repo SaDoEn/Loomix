@@ -203,10 +203,9 @@
         function addPostToGallery(post, atStart = false) {
             const gallery = document.getElementById('postsGallery');
             const postCard = document.createElement('div');
+            const fileUrl = post.url;
             postCard.className = 'post-card';
             postCard.id = `post-${post.id}`;
-
-            const fileUrl = `${MEDIA_BASE}${post.file_url}`;
 
             let mediaElement = '';
             if (post.file_type === 'video') {

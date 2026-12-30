@@ -3,6 +3,7 @@ from app.models.media import Media
 from app.repositories.circle_repository import CircleRepository
 from app.repositories.media_repository import MediaRepository
 from app.services.visibility import can_view
+from app.models.visibility import Visibility
 
 
 class MediaAccess:
@@ -14,7 +15,9 @@ class MediaAccess:
         media = await self.media.get(media_id)
         if media is None:
             raise MediaNotFound()
-        circle = await self.circle.member_ids(media.owner_id)
+        circle = set()
+        if media.visibility == Visibility.CIRCLE:
+            circle = await self.circle.member_ids(media.owner_id)
         if not can_view(media.owner_id, media.visibility, viewer_id, circle):
             raise MediaNotFound()
         return media

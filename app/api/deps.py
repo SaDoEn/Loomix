@@ -71,3 +71,4 @@ def get_comment_service(
 
 def get_circle_service(db: AsyncSession = Depends(get_db)) -> CircleService:
     return CircleService(CircleRepository(db), UserRepository(db), MediaRepository(db))
+

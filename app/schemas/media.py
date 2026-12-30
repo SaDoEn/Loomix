@@ -16,6 +16,7 @@ class MediaResponse(BaseModel):
     created_at: datetime
     likes_count: int = 0
     is_liked: bool = False
+    url: str = ""
 
     class Config:
         from_attributes = True

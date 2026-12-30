@@ -40,10 +40,11 @@ async def upload_post(
         db: AsyncSession = Depends(get_db),
 ):
     upload = await read_validated_upload(file, {"image", "video"})
-    return await MediaService.create_user_media(
+    post = await MediaService.create_user_media(
         db=db, upload=upload, user_id=current_user.id,
         is_avatar=False, title=title, description=description, visibility=visibility,
     )
+    return (await attach_urls([post]))[0]
 
 
 @router.get("/my-posts", response_model=List[MediaResponse])
@@ -107,7 +108,7 @@ async def attach_likes(db, posts, current_user):
     for p in posts:
         p.likes_count = likes_count.get(p.id, 0)
         p.is_liked = p.id in liked_ids
-    return posts
+    return await attach_urls(posts)
 
 
 @router.get("/user-posts/{user_id}", response_model=List[MediaResponse])
@@ -119,3 +120,9 @@ async def get_user_posts(
 ):
     posts = await access.visible_posts(user_id, current_user.id)
     return await attach_likes(db, posts, current_user)
+
+async def attach_urls(posts):
+    urls = await storage.temporary_urls([post.file_url for post in posts])
+    for post in posts:
+        post.url = urls[post.file_url]
+    return posts

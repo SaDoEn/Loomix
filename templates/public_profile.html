@@ -149,12 +149,12 @@
                 container.innerHTML = '';
 
                 userPosts.forEach((post, index) => {
-                    const isVideo = post.file_url.endsWith('.mp4') || post.file_url.endsWith('.webm');
+                    const isVideo = post.file_type === 'video';
                     const html = `
                         <div class="post-card" onclick="openMediaModal(${index})">
                             ${isVideo
-                                ? `<video src="${MEDIA_BASE}${post.file_url}"></video>`
-                                : `<img src="${MEDIA_BASE}${post.file_url}">`}
+                                ? `<video src="${post.url}"></video>`
+                                : `<img src="${post.url}">`}
                         </div>`;
                     container.innerHTML += html;
                 });

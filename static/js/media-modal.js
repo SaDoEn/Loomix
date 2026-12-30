@@ -53,7 +53,7 @@ function openMediaModal(index) {
 
 function renderMediaContent(post) {
     const container = document.getElementById('modalMediaContent');
-    const fullUrl = MEDIA_BASE + post.file_url;
+    const fullUrl = post.url;
 
     if (post.file_type === 'video') {
         container.innerHTML = `<video src="${fullUrl}" controls autoplay></video>`;
